@@ -1,5 +1,6 @@
 import os
 from contextlib import asynccontextmanager
+from typing import Optional
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -24,20 +25,29 @@ from app.models.models import User
 from app.seed import seed_initial_data
 
 
+STARTUP_ERROR: Optional[str] = None
+
+
 def init_db() -> None:
-    if inspect(engine).has_table("users"):
+    global STARTUP_ERROR
+    try:
+        if inspect(engine).has_table("users"):
+            db = SessionLocal()
+            try:
+                if db.query(User.id).first() is not None:
+                    STARTUP_ERROR = None
+                    return
+            finally:
+                db.close()
+        Base.metadata.create_all(bind=engine)
         db = SessionLocal()
         try:
-            if db.query(User.id).first() is not None:
-                return
+            seed_initial_data(db)
         finally:
             db.close()
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        seed_initial_data(db)
-    finally:
-        db.close()
+        STARTUP_ERROR = None
+    except Exception as exc:
+        STARTUP_ERROR = str(exc)
 
 
 @asynccontextmanager
@@ -87,4 +97,11 @@ app.include_router(my_portal.router)
 @app.get("/api/health", tags=["System"])
 def health_check() -> dict:
     db_mode = "sqlite_ephemeral" if settings.DATABASE_URL.startswith("sqlite") else "postgresql"
-    return {"status": "ok", "service": settings.APP_NAME, "database": db_mode}
+    if STARTUP_ERROR:
+        init_db()
+    return {
+        "status": "degraded" if STARTUP_ERROR else "ok",
+        "service": settings.APP_NAME,
+        "database": db_mode,
+        "startup_error": STARTUP_ERROR,
+    }
