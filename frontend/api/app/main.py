@@ -26,16 +26,20 @@ from app.seed import seed_initial_data
 
 
 STARTUP_ERROR: Optional[str] = None
+_DB_READY: bool = False
 
 
 def init_db() -> None:
-    global STARTUP_ERROR
+    global STARTUP_ERROR, _DB_READY
+    if _DB_READY:
+        return
     try:
         if inspect(engine).has_table("users"):
             db = SessionLocal()
             try:
                 if db.query(User.id).first() is not None:
                     STARTUP_ERROR = None
+                    _DB_READY = True
                     return
             finally:
                 db.close()
@@ -46,6 +50,7 @@ def init_db() -> None:
         finally:
             db.close()
         STARTUP_ERROR = None
+        _DB_READY = True
     except Exception as exc:
         STARTUP_ERROR = str(exc)
 
@@ -54,10 +59,6 @@ def init_db() -> None:
 async def lifespan(app: FastAPI):
     init_db()
     yield
-
-
-if os.getenv("VERCEL"):
-    init_db()
 
 
 app = FastAPI(
@@ -79,6 +80,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def ensure_db_on_vercel(request, call_next):
+    if os.getenv("VERCEL") and not _DB_READY and request.url.path != "/api/health":
+        init_db()
+    return await call_next(request)
 
 app.include_router(auth.router)
 app.include_router(public.router)
