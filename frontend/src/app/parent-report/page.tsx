@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Download, HeartPulse, KeyRound, Phone, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Download, HeartPulse, IdCard, KeyRound, Phone, ShieldCheck } from "lucide-react";
 import { apiFetch, getApiBase } from "@/lib/api";
 
 interface PortalInfo {
@@ -34,6 +34,7 @@ function ParentReportContent() {
   const [error, setError] = useState<string | null>(null);
 
   const [phone, setPhone] = useState("");
+  const [studentIdCode, setStudentIdCode] = useState("");
   const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -80,6 +81,27 @@ function ParentReportContent() {
       setVerifiedData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "OTP verification failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDirectVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<VerifiedReport>("/api/parent-portal/verify-direct", {
+        method: "POST",
+        body: JSON.stringify({
+          token,
+          guardian_whatsapp: phone,
+          student_id_code: studentIdCode,
+        }),
+      });
+      setVerifiedData(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Verification failed");
     } finally {
       setSubmitting(false);
     }
@@ -150,21 +172,52 @@ function ParentReportContent() {
               </div>
             ) : (
               <div className="space-y-4">
-                {info && !info.otp_provider_configured && (
-                  <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                    <div>
-                      <p className="font-bold">OTP Provider Not Configured</p>
-                      <p className="mt-0.5">{info.otp_provider_message}</p>
-                    </div>
-                  </div>
-                )}
-
                 {error && (
                   <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</div>
                 )}
 
-                {!otpSentTo ? (
+                {info && !info.otp_provider_configured ? (
+                  <form onSubmit={handleDirectVerify} className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700">
+                        Registered Mobile / WhatsApp Number *
+                      </label>
+                      <div className="relative mt-1">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          required
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="+919876543210"
+                          className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700">
+                        School Student / Teacher ID *
+                      </label>
+                      <div className="relative mt-1">
+                        <IdCard className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          required
+                          value={studentIdCode}
+                          onChange={(e) => setStudentIdCode(e.target.value)}
+                          placeholder="e.g. SCH-2026-042"
+                          className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full rounded-xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                    >
+                      {submitting ? "Verifying..." : "Verify & Download Report"}
+                    </button>
+                  </form>
+                ) : !otpSentTo ? (
                   <form onSubmit={handleRequestOtp} className="space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-700">
@@ -187,7 +240,7 @@ function ParentReportContent() {
                     </div>
                     <button
                       type="submit"
-                      disabled={submitting || Boolean(info && !info.otp_provider_configured)}
+                      disabled={submitting}
                       className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
                     >
                       {submitting ? "Sending OTP..." : "Send Verification OTP"}

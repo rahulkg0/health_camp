@@ -44,12 +44,29 @@ def test_qr_report_portal_lifecycle(client, monkeypatch):
     assert info["otp_provider_configured"] is False
     assert "student_name" not in info
 
-    # Without configured OTP provider, request-otp must return 503 (never pretend it works)
+    # Without configured OTP provider, request-otp returns 503, while verify-direct works with phone + student_id_code
     no_prov = client.post(
         "/api/parent-portal/request-otp",
         json={"token": raw_token, "guardian_whatsapp": approved_student["guardian_whatsapp"]},
     )
     assert no_prov.status_code == 503
+
+    bad_direct = client.post(
+        "/api/parent-portal/verify-direct",
+        json={"token": raw_token, "guardian_whatsapp": approved_student["guardian_whatsapp"], "student_id_code": "WRONG"},
+    )
+    assert bad_direct.status_code == 403
+
+    ok_direct = client.post(
+        "/api/parent-portal/verify-direct",
+        json={
+            "token": raw_token,
+            "guardian_whatsapp": approved_student["guardian_whatsapp"],
+            "student_id_code": approved_student["student_id_code"],
+        },
+    )
+    assert ok_direct.status_code == 200
+    assert client.get(f"/api/parent-portal/download?dl_token={ok_direct.json()['download_token']}").content[:4] == b"%PDF"
 
     # Simulate configured SMS webhook provider for verification flow test
     captured_otp = {}

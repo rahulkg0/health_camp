@@ -74,6 +74,12 @@ class OtpVerifyPayload(BaseModel):
     otp_code: str = Field(..., min_length=4, max_length=10)
 
 
+class DirectVerifyPayload(BaseModel):
+    token: str = Field(..., min_length=16, max_length=128)
+    guardian_whatsapp: str = Field(..., min_length=10, max_length=24)
+    student_id_code: str = Field(..., min_length=2, max_length=64)
+
+
 @router.get("/info")
 def get_portal_info(
     token: str = Query(..., min_length=16, max_length=128),
@@ -272,6 +278,94 @@ def verify_parent_otp(
         target_type="report_access_token",
         target_id=str(rt.id),
         details=f"Verified for student {student.registration_number}",
+        actor_username="parent_portal",
+        actor_role="guardian",
+        ip_address=ip,
+    )
+    db.commit()
+
+    return {
+        "verified": True,
+        "student_name": student.full_name,
+        "class_name": student.class_name,
+        "section": student.section,
+        "screening_date": ensure_utc(rt.screening.screened_at).date().isoformat(),
+        "download_token": dl_token,
+        "download_expires_in_seconds": settings.DOWNLOAD_LINK_TTL_SECONDS,
+    }
+
+
+@router.post("/verify-direct")
+def verify_parent_direct(
+    payload: DirectVerifyPayload,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Verify using registered mobile number + School ID when no SMS OTP provider is configured."""
+    configured, _, _ = check_otp_provider_status()
+    if configured:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OTP provider is active; please verify via OTP.",
+        )
+
+    ip = get_client_ip(request)
+    ua = (request.headers.get("User-Agent") or "")[:255]
+
+    if not rate_limiter.check_and_record(f"direct_ver:{ip}:{payload.token[:12]}", max_requests=10, window_seconds=600):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many verification attempts. Please wait 10 minutes.",
+        )
+
+    rt = _validate_active_report_token(db, payload.token)
+    student = rt.student
+
+    try:
+        normalized = normalize_phone(payload.guardian_whatsapp)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+    phone_ok = normalized == student.guardian_whatsapp
+    id_ok = payload.student_id_code.strip().lower() == student.student_id_code.lower()
+    if not (phone_ok and id_ok):
+        db.add(
+            ReportAccessEvent(
+                report_token_id=rt.id,
+                student_id=student.id,
+                event_type="direct_verify_failed",
+                ip_address=ip,
+                user_agent=ua,
+                details="Mobile number or School ID did not match",
+            )
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Mobile number or School ID does not match our records.",
+        )
+
+    now = datetime.now(timezone.utc)
+    rt.access_count += 1
+    rt.last_accessed_at = now
+    dl_token = create_short_lived_download_token(rt.id, student.id)
+
+    db.add(
+        ReportAccessEvent(
+            report_token_id=rt.id,
+            student_id=student.id,
+            event_type="direct_verified",
+            ip_address=ip,
+            user_agent=ua,
+            details="Verified via mobile number + School ID (no OTP)",
+        )
+    )
+    log_audit(
+        db,
+        action="PARENT_DIRECT_VERIFIED",
+        target_type="report_access_token",
+        target_id=str(rt.id),
+        details=f"Verified for {student.registration_number}",
         actor_username="parent_portal",
         actor_role="guardian",
         ip_address=ip,

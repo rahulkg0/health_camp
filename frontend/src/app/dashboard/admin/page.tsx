@@ -390,7 +390,7 @@ export default function AdminPage() {
               </p>
               <img src={printCard.qrUrl} alt="Parent Report Access QR" className="mx-auto my-3 h-40 w-40" />
               <p className="text-[11px] text-slate-500">
-                Scan to open the Parent Health Report Portal. Guardian mobile OTP verification is required.
+                Scan to open the Health Report Portal. Mobile &amp; School ID verification required.
               </p>
             </div>
             <div className="mt-4 flex gap-2 print:hidden">
