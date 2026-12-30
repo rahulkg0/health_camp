@@ -201,7 +201,7 @@ def generate_student_report_pdf(
             Paragraph("Pediatric BP interpretation depends on age, sex, and height percentile.", muted_style),
         ],
         [
-            Paragraph("Oxygen Saturation (SpO₂)", body_style),
+            Paragraph("Oxygen Saturation (SpO<sub>2</sub>)", body_style),
             Paragraph(f"{screening.spo2_percent:.1f} %", body_style),
             Paragraph("Pulse oximetry reading at rest", muted_style),
         ],
