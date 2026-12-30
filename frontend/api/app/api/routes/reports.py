@@ -90,8 +90,17 @@ def download_report_pdf(
     current_user: User = Depends(require_roles([UserRole.ADMIN])),
 ) -> FileResponse:
     report = db.query(HealthReport).filter(HealthReport.id == report_id).first()
-    if not report or not os.path.exists(report.file_path):
+    if not report:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report PDF not found")
+
+    if not os.path.exists(report.file_path):
+        camp = get_camp_settings(db)
+        report.file_path = generate_student_report_pdf(
+            report.student,
+            report.screening,
+            camp,
+            report.report_code,
+        )
 
     log_audit(
         db,
