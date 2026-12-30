@@ -18,6 +18,7 @@ export default function StudentsDirectoryPage() {
   const [qrModal, setQrModal] = useState<{ student: Student; url: string } | null>(null);
 
   const [form, setForm] = useState({
+    participant_type: "student",
     student_id_code: "",
     full_name: "",
     age_years: "10",
@@ -58,6 +59,7 @@ export default function StudentsDirectoryPage() {
       });
       setShowManualModal(false);
       setForm({
+        participant_type: "student",
         student_id_code: "",
         full_name: "",
         age_years: "10",
@@ -228,16 +230,31 @@ export default function StudentsDirectoryPage() {
               </button>
             </div>
             <form onSubmit={handleManualCreate} className="mt-4 space-y-3">
+              <select
+                value={form.participant_type}
+                onChange={(e) => {
+                  const nextType = e.target.value;
+                  setForm({
+                    ...form,
+                    participant_type: nextType,
+                    age_years: nextType === "teacher" && Number(form.age_years) < 18 ? "30" : form.age_years,
+                  });
+                }}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+              </select>
               <input
                 required
-                placeholder="School Student ID *"
+                placeholder={form.participant_type === "teacher" ? "Teacher / Employee ID *" : "School Student ID *"}
                 value={form.student_id_code}
                 onChange={(e) => setForm({ ...form, student_id_code: e.target.value })}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
               <input
                 required
-                placeholder="Student Full Name *"
+                placeholder={form.participant_type === "teacher" ? "Teacher Full Name *" : "Student Full Name *"}
                 value={form.full_name}
                 onChange={(e) => setForm({ ...form, full_name: e.target.value })}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
@@ -246,8 +263,8 @@ export default function StudentsDirectoryPage() {
                 <input
                   required
                   type="number"
-                  min={3}
-                  max={20}
+                  min={form.participant_type === "teacher" ? 18 : 3}
+                  max={100}
                   placeholder="Age *"
                   value={form.age_years}
                   onChange={(e) => setForm({ ...form, age_years: e.target.value })}
@@ -266,14 +283,14 @@ export default function StudentsDirectoryPage() {
               <div className="grid grid-cols-2 gap-3">
                 <input
                   required
-                  placeholder="Class *"
+                  placeholder={form.participant_type === "teacher" ? "Department / Subject *" : "Class *"}
                   value={form.class_name}
                   onChange={(e) => setForm({ ...form, class_name: e.target.value })}
                   className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
                 <input
                   required
-                  placeholder="Section *"
+                  placeholder={form.participant_type === "teacher" ? "Staff Room / Wing *" : "Section *"}
                   value={form.section}
                   onChange={(e) => setForm({ ...form, section: e.target.value })}
                   className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
@@ -281,14 +298,14 @@ export default function StudentsDirectoryPage() {
               </div>
               <input
                 required
-                placeholder="Guardian Full Name *"
+                placeholder={form.participant_type === "teacher" ? "Emergency / Contact Name *" : "Guardian Full Name *"}
                 value={form.guardian_name}
                 onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
               <input
                 required
-                placeholder="Guardian WhatsApp (+91...) *"
+                placeholder={form.participant_type === "teacher" ? "Teacher WhatsApp (+91...) *" : "Guardian WhatsApp (+91...) *"}
                 value={form.guardian_whatsapp}
                 onChange={(e) => setForm({ ...form, guardian_whatsapp: e.target.value })}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
@@ -299,7 +316,7 @@ export default function StudentsDirectoryPage() {
                   checked={form.consent_given}
                   onChange={(e) => setForm({ ...form, consent_given: e.target.checked })}
                 />
-                <span>Guardian consent confirmed</span>
+                <span>{form.participant_type === "teacher" ? "Teacher consent confirmed" : "Guardian consent confirmed"}</span>
               </label>
               <button
                 type="submit"

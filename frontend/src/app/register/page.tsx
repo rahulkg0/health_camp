@@ -135,7 +135,14 @@ export default function PublicRegisterPage() {
                 <label className="block text-sm font-medium text-slate-700">Participant Type *</label>
                 <select
                   value={form.participant_type}
-                  onChange={(e) => setForm({ ...form, participant_type: e.target.value })}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    setForm({
+                      ...form,
+                      participant_type: nextType,
+                      age_years: nextType === "teacher" && Number(form.age_years) < 18 ? "30" : form.age_years,
+                    });
+                  }}
                   className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
                 >
                   <option value="student">Student</option>
@@ -144,23 +151,27 @@ export default function PublicRegisterPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">School Student / Faculty ID *</label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {form.participant_type === "teacher" ? "Teacher / Employee ID *" : "School Student ID *"}
+                </label>
                 <input
                   required
                   value={form.student_id_code}
                   onChange={(e) => setForm({ ...form, student_id_code: e.target.value })}
-                  placeholder="e.g. SCH-2026-042"
+                  placeholder={form.participant_type === "teacher" ? "e.g. TCH-2026-014" : "e.g. SCH-2026-042"}
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Student Full Name *</label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {form.participant_type === "teacher" ? "Teacher Full Name *" : "Student Full Name *"}
+                </label>
                 <input
                   required
                   value={form.full_name}
                   onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  placeholder="Student's full name"
+                  placeholder={form.participant_type === "teacher" ? "Teacher's full name" : "Student's full name"}
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                 />
               </div>
@@ -171,8 +182,8 @@ export default function PublicRegisterPage() {
                   <input
                     required
                     type="number"
-                    min={3}
-                    max={20}
+                    min={form.participant_type === "teacher" ? 18 : 3}
+                    max={100}
                     value={form.age_years}
                     onChange={(e) => setForm({ ...form, age_years: e.target.value })}
                     className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
@@ -194,40 +205,48 @@ export default function PublicRegisterPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Class / Grade *</label>
+                  <label className="block text-sm font-medium text-slate-700">
+                    {form.participant_type === "teacher" ? "Department / Subject *" : "Class / Grade *"}
+                  </label>
                   <input
                     required
                     value={form.class_name}
                     onChange={(e) => setForm({ ...form, class_name: e.target.value })}
-                    placeholder="e.g. 6"
+                    placeholder={form.participant_type === "teacher" ? "e.g. Science / Primary" : "e.g. 6"}
                     className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Section *</label>
+                  <label className="block text-sm font-medium text-slate-700">
+                    {form.participant_type === "teacher" ? "Staff Room / Wing *" : "Section *"}
+                  </label>
                   <input
                     required
                     value={form.section}
                     onChange={(e) => setForm({ ...form, section: e.target.value })}
-                    placeholder="e.g. A"
+                    placeholder={form.participant_type === "teacher" ? "e.g. Staff Room" : "e.g. A"}
                     className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Parent / Guardian Full Name *</label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {form.participant_type === "teacher" ? "Emergency Contact Name *" : "Parent / Guardian Full Name *"}
+                </label>
                 <input
                   required
                   value={form.guardian_name}
                   onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
-                  placeholder="Guardian's full name"
+                  placeholder={form.participant_type === "teacher" ? "Emergency or self contact name" : "Guardian's full name"}
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Guardian WhatsApp Number *</label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {form.participant_type === "teacher" ? "Teacher WhatsApp Number *" : "Guardian WhatsApp Number *"}
+                </label>
                 <input
                   required
                   type="tel"
@@ -247,8 +266,9 @@ export default function PublicRegisterPage() {
                   className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600"
                 />
                 <span>
-                  I am the parent/legal guardian and consent to the school health camp screening (height, weight, BP,
-                  SpO₂, temperature) and confidential delivery of the PDF health summary to my verified WhatsApp number.
+                  {form.participant_type === "teacher"
+                    ? "I am a teacher/staff member and consent to participating in the school health camp measurements (height, weight, BP, SpO₂, temperature) and confidential delivery of my PDF summary to my verified WhatsApp number."
+                    : "I am the parent/legal guardian and consent to the school health camp screening (height, weight, BP, SpO₂, temperature) and confidential delivery of the PDF health summary to my verified WhatsApp number."}
                 </span>
               </label>
 
