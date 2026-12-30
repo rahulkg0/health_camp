@@ -1,5 +1,29 @@
+import os
 from typing import List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_database_url() -> str:
+    env_url = os.getenv("DATABASE_URL", "").strip()
+    if env_url:
+        if env_url.startswith("postgres://"):
+            return env_url.replace("postgres://", "postgresql+psycopg://", 1)
+        if env_url.startswith("postgresql://"):
+            return env_url.replace("postgresql://", "postgresql+psycopg://", 1)
+        return env_url
+    if os.getenv("VERCEL"):
+        return "sqlite:////tmp/hc_vercel.db"
+    return "postgresql+psycopg://hc_user:hc_password@postgres:5432/health_camp"
+
+
+def _default_frontend_url() -> str:
+    if os.getenv("FRONTEND_URL"):
+        return os.getenv("FRONTEND_URL", "http://localhost:3000")
+    if os.getenv("VERCEL_PROJECT_PRODUCTION_URL"):
+        return f"https://{os.getenv('VERCEL_PROJECT_PRODUCTION_URL')}"
+    if os.getenv("VERCEL_URL"):
+        return f"https://{os.getenv('VERCEL_URL')}"
+    return "http://localhost:3000"
 
 
 class Settings(BaseSettings):
@@ -10,14 +34,14 @@ class Settings(BaseSettings):
     CAMP_NAME: str = "Annual Student Health & Wellness Camp 2026"
     CAMP_CODE: str = "HC-2026"
 
-    DATABASE_URL: str = "postgresql+psycopg://hc_user:hc_password@postgres:5432/health_camp"
+    DATABASE_URL: str = _default_database_url()
     SECRET_KEY: str = "change-this-super-secret-jwt-key-in-production-32chars"
     BACKUP_ENCRYPTION_KEY: str = ""  # Base64 Fernet key; generated/derived if empty
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
 
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
-    FRONTEND_URL: str = "http://localhost:3000"
+    FRONTEND_URL: str = _default_frontend_url()
 
     # WhatsApp Business Cloud API
     WHATSAPP_ENABLED: bool = False

@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,15 +22,23 @@ from app.core.database import Base, SessionLocal, engine
 from app.seed import seed_initial_data
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         seed_initial_data(db)
     finally:
         db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
     yield
+
+
+if os.getenv("VERCEL"):
+    init_db()
 
 
 app = FastAPI(
