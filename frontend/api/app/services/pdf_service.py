@@ -16,6 +16,42 @@ def ensure_reports_dir() -> str:
     return settings.REPORTS_DIR
 
 
+def _build_screening_brief(student: Student, screening: HealthScreening) -> str:
+    """Build a concise, data-driven informational brief without adult thresholds or diagnosis."""
+    is_teacher = student.participant_type == "teacher"
+    role_desc = f"teacher ({student.class_name})" if is_teacher else f"Class {student.class_name}-{student.section} student"
+
+    temp_note = (
+        f"body temperature ({screening.temperature_c:.1f} °C) is within the typical resting camp range"
+        if 36.0 <= screening.temperature_c <= 37.5
+        else f"body temperature ({screening.temperature_c:.1f} °C) was recorded outside the typical 36.0–37.5 °C resting range and may warrant a repeat check"
+    )
+    spo2_note = (
+        f"resting oxygen saturation (SpO<sub>2</sub> {screening.spo2_percent:.1f}%)"
+        if screening.spo2_percent >= 95.0
+        else f"resting oxygen saturation (SpO<sub>2</sub> {screening.spo2_percent:.1f}%, below 95%)"
+    )
+
+    if is_teacher:
+        guidance = (
+            "These measurements are provided for personal wellness awareness during the school camp; "
+            "share this summary with a qualified physician if you wish to follow up on any reading."
+        )
+    else:
+        guidance = (
+            "For children and adolescents, BMI and blood pressure must be interpreted against age- and "
+            "sex-specific pediatric growth percentiles by a qualified healthcare professional rather than adult thresholds."
+        )
+
+    return (
+        f"During the camp on {screening.screened_at.strftime('%d %b %Y')}, {student.full_name} "
+        f"({student.age_years} years, {role_desc}) recorded a height of {screening.height_cm:.1f} cm, "
+        f"weight of {screening.weight_kg:.1f} kg (calculated BMI: {screening.bmi:.2f} kg/m²), "
+        f"blood pressure of {screening.systolic_bp}/{screening.diastolic_bp} mmHg, "
+        f"{spo2_note}, and {temp_note}. {guidance}"
+    )
+
+
 def _build_vitals_visual(screening: HealthScreening) -> Drawing:
     """Create a clean vector visual snapshot of recorded SpO2 and Temperature (no adult diagnostic cutoffs)."""
     d = Drawing(174 * mm, 26 * mm)
@@ -268,7 +304,28 @@ def generate_student_report_pdf(
 
     # Vector Meter Visual
     elements.append(_build_vitals_visual(screening))
-    elements.append(Spacer(1, 5 * mm))
+    elements.append(Spacer(1, 4 * mm))
+
+    # Data-Driven Summary Brief
+    elements.append(Paragraph("SCREENING SUMMARY BRIEF", section_heading))
+    brief_table = Table(
+        [[Paragraph(_build_screening_brief(student, screening), body_style)]],
+        colWidths=[174 * mm],
+    )
+    brief_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), teal_soft),
+                ("BOX", (0, 0), (-1, -1), 0.7, brand_teal),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ("LEFTPADDING", (0, 0), (-1, -1), 9),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+            ]
+        )
+    )
+    elements.append(brief_table)
+    elements.append(Spacer(1, 4 * mm))
 
     # Camp Recording & Supervision Notes
     elements.append(Paragraph("CAMP RECORDING & SUPERVISION NOTES", section_heading))
