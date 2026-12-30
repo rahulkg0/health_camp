@@ -50,10 +50,13 @@ export default function StudentsDirectoryPage() {
     e.preventDefault();
     setError(null);
     try {
+      const isTeacher = form.participant_type === "teacher";
       await apiFetch("/api/students/manual", {
         method: "POST",
         body: JSON.stringify({
           ...form,
+          section: isTeacher ? "Staff" : form.section,
+          guardian_name: isTeacher ? form.full_name : form.guardian_name,
           age_years: Number(form.age_years),
         }),
       });
@@ -280,29 +283,33 @@ export default function StudentsDirectoryPage() {
                   <option value="other">Other</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className={form.participant_type === "teacher" ? "" : "grid grid-cols-2 gap-3"}>
                 <input
                   required
                   placeholder={form.participant_type === "teacher" ? "Department / Subject *" : "Class *"}
                   value={form.class_name}
                   onChange={(e) => setForm({ ...form, class_name: e.target.value })}
-                  className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
+                {form.participant_type !== "teacher" && (
+                  <input
+                    required
+                    placeholder="Section *"
+                    value={form.section}
+                    onChange={(e) => setForm({ ...form, section: e.target.value })}
+                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                )}
+              </div>
+              {form.participant_type !== "teacher" && (
                 <input
                   required
-                  placeholder={form.participant_type === "teacher" ? "Staff Room / Wing *" : "Section *"}
-                  value={form.section}
-                  onChange={(e) => setForm({ ...form, section: e.target.value })}
-                  className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  placeholder="Guardian Full Name *"
+                  value={form.guardian_name}
+                  onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
-              </div>
-              <input
-                required
-                placeholder={form.participant_type === "teacher" ? "Emergency / Contact Name *" : "Guardian Full Name *"}
-                value={form.guardian_name}
-                onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
+              )}
               <input
                 required
                 placeholder={form.participant_type === "teacher" ? "Teacher WhatsApp (+91...) *" : "Guardian WhatsApp (+91...) *"}

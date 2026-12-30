@@ -42,10 +42,13 @@ export default function PublicRegisterPage() {
     setError(null);
     setSubmitting(true);
     try {
+      const isTeacher = form.participant_type === "teacher";
       const res = await apiFetch<{ reference_code: string }>("/api/public/register", {
         method: "POST",
         body: JSON.stringify({
           ...form,
+          section: isTeacher ? "Staff" : form.section,
+          guardian_name: isTeacher ? form.full_name : form.guardian_name,
           age_years: Number(form.age_years),
         }),
       });
@@ -203,7 +206,7 @@ export default function PublicRegisterPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className={form.participant_type === "teacher" ? "" : "grid grid-cols-2 gap-3"}>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">
                     {form.participant_type === "teacher" ? "Department / Subject *" : "Class / Grade *"}
@@ -216,32 +219,32 @@ export default function PublicRegisterPage() {
                     className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                   />
                 </div>
+                {form.participant_type !== "teacher" && (
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700">Section *</label>
+                    <input
+                      required
+                      value={form.section}
+                      onChange={(e) => setForm({ ...form, section: e.target.value })}
+                      placeholder="e.g. A"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {form.participant_type !== "teacher" && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
-                    {form.participant_type === "teacher" ? "Staff Room / Wing *" : "Section *"}
-                  </label>
+                  <label className="block text-sm font-medium text-slate-700">Parent / Guardian Full Name *</label>
                   <input
                     required
-                    value={form.section}
-                    onChange={(e) => setForm({ ...form, section: e.target.value })}
-                    placeholder={form.participant_type === "teacher" ? "e.g. Staff Room" : "e.g. A"}
+                    value={form.guardian_name}
+                    onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
+                    placeholder="Guardian's full name"
                     className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
-                  {form.participant_type === "teacher" ? "Emergency Contact Name *" : "Parent / Guardian Full Name *"}
-                </label>
-                <input
-                  required
-                  value={form.guardian_name}
-                  onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
-                  placeholder={form.participant_type === "teacher" ? "Emergency or self contact name" : "Guardian's full name"}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                />
-              </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">

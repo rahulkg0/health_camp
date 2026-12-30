@@ -10,8 +10,9 @@ from app.models.models import CampSettings, HealthReport, Student
 
 def build_manual_whatsapp_url(student: Student, camp_settings: CampSettings, report: HealthReport) -> str:
     digits = re.sub(r"\D", "", student.guardian_whatsapp)
+    recipient_name = student.full_name if student.participant_type == "teacher" else student.guardian_name
     message = (
-        f"Hello {student.guardian_name}, this is {camp_settings.school_name}. "
+        f"Hello {recipient_name}, this is {camp_settings.school_name}. "
         f"The individual health screening summary ({report.report_code}) for "
         f"{student.full_name} (Reg: {student.registration_number}) from "
         f"{camp_settings.camp_name} is ready. We are sharing the confidential PDF document directly in this chat."

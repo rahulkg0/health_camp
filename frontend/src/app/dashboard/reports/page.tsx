@@ -52,22 +52,31 @@ export default function ReportsPage() {
     }
   };
 
-  const sendWhatsApp = async (studentId: number, reportId: number, mode: "cloud_api" | "manual_fallback") => {
+  const sendWhatsApp = async (
+    student: Student,
+    reportId: number,
+    mode: "cloud_api" | "manual_fallback"
+  ) => {
     setError(null);
     setInfo(null);
     setManualShareUrl(null);
     try {
       const res = await apiFetch<WhatsAppLog>("/api/whatsapp/send", {
         method: "POST",
-        body: JSON.stringify({ student_id: studentId, report_id: reportId, mode }),
+        body: JSON.stringify({ student_id: student.id, report_id: reportId, mode }),
       });
       if (res.manual_share_url) {
         setManualShareUrl(res.manual_share_url);
+        await triggerDownload(
+          `/api/reports/${reportId}/download`,
+          `${student.registration_number || student.id}_report.pdf`
+        );
       }
       setInfo(
         res.status === "sent"
           ? "Report sent via WhatsApp Business Cloud API."
-          : res.error_detail || "Manual WhatsApp sharing link prepared below."
+          : res.error_detail ||
+              "PDF downloaded to your device. Click 'Open WhatsApp Chat' below and attach the downloaded PDF."
       );
       loadAll();
     } catch (e) {
@@ -212,14 +221,14 @@ export default function ReportsPage() {
                 {canSendWa && s.latest_report_id && (
                   <>
                     <button
-                      onClick={() => sendWhatsApp(s.id, s.latest_report_id!, "cloud_api")}
+                      onClick={() => sendWhatsApp(s, s.latest_report_id!, "cloud_api")}
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                     >
                       <Send className="h-3.5 w-3.5" />
                       <span>Send Cloud API</span>
                     </button>
                     <button
-                      onClick={() => sendWhatsApp(s.id, s.latest_report_id!, "manual_fallback")}
+                      onClick={() => sendWhatsApp(s, s.latest_report_id!, "manual_fallback")}
                       className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
