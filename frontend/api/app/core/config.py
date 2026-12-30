@@ -6,10 +6,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 def _default_database_url() -> str:
     env_url = os.getenv("DATABASE_URL", "").strip()
     if env_url:
+        driver = "postgresql+psycopg2://" if os.getenv("VERCEL") else "postgresql+psycopg://"
         if env_url.startswith("postgres://"):
-            return env_url.replace("postgres://", "postgresql+psycopg://", 1)
+            return env_url.replace("postgres://", driver, 1)
         if env_url.startswith("postgresql://"):
-            return env_url.replace("postgresql://", "postgresql+psycopg://", 1)
+            return env_url.replace("postgresql://", driver, 1)
         return env_url
     if os.getenv("VERCEL"):
         return "sqlite:////tmp/hc_vercel.db"
