@@ -17,12 +17,21 @@ from app.api.routes import (
     students,
     whatsapp,
 )
+from sqlalchemy import inspect
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
+from app.models.models import User
 from app.seed import seed_initial_data
 
 
 def init_db() -> None:
+    if inspect(engine).has_table("users"):
+        db = SessionLocal()
+        try:
+            if db.query(User.id).first() is not None:
+                return
+        finally:
+            db.close()
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
@@ -77,4 +86,5 @@ app.include_router(my_portal.router)
 
 @app.get("/api/health", tags=["System"])
 def health_check() -> dict:
-    return {"status": "ok", "service": settings.APP_NAME}
+    db_mode = "sqlite_ephemeral" if settings.DATABASE_URL.startswith("sqlite") else "postgresql"
+    return {"status": "ok", "service": settings.APP_NAME, "database": db_mode}
