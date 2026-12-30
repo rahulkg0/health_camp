@@ -14,6 +14,7 @@ if os.getenv("VERCEL") and not is_sqlite:
         settings.DATABASE_URL,
         poolclass=NullPool,
         pool_pre_ping=False,
+        connect_args={"prepare_threshold": None},
     )
 else:
     engine = create_engine(
